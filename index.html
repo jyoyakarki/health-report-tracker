@@ -3,37 +3,755 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Health Tracker Firebase Test</title>
+  <title>My Health Records</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 40px;
+      animation: slideIn 0.5s ease-out;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .header { text-align: center; margin-bottom: 30px; }
+    .header h1 { color: #667eea; font-size: 32px; margin-bottom: 5px; }
+    .header p { color: #666; font-size: 14px; }
+    .profile-section {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 25px;
+      border-radius: 15px;
+      color: white;
+      margin-bottom: 30px;
+    }
+    .profile-section h2 { font-size: 24px; margin-bottom: 15px; }
+    .profile-info {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-top: 15px;
+    }
+    .profile-item {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .profile-label {
+      font-size: 12px;
+      opacity: 0.9;
+      text-transform: uppercase;
+    }
+    .profile-value {
+      font-size: 16px;
+      font-weight: 600;
+      margin-top: 5px;
+    }
+    .form-group { margin-bottom: 20px; }
+    .section-header {
+      background: #f0f0f0;
+      padding: 12px 15px;
+      border-radius: 8px;
+      margin: 25px 0 15px 0;
+      font-weight: 700;
+      color: #667eea;
+      font-size: 16px;
+    }
+    label {
+      display: block;
+      color: #333;
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 15px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 15px;
+      transition: all 0.3s;
+      outline: none;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    input:focus, select:focus, textarea:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      margin-top: 10px;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+    }
+    button:active { transform: translateY(0); }
+    button.secondary { background: #6c757d; }
+    button.view-records { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+    button.edit-profile { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+    .message {
+      margin-top: 20px;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 500;
+      display: none;
+    }
+    .message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+      display: block;
+    }
+    .message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+      display: block;
+    }
+    .hidden { display: none; }
+    .tab-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+    .scan-area {
+      border: 3px dashed #667eea;
+      border-radius: 15px;
+      padding: 30px;
+      text-align: center;
+      background: #f8f9ff;
+      margin-bottom: 20px;
+      transition: all 0.3s;
+      cursor: pointer;
+    }
+    .scan-area:hover { background: #f0f2ff; border-color: #764ba2; }
+    .scan-area input[type="file"] { display: none; }
+    .scan-icon { font-size: 48px; margin-bottom: 15px; color: #667eea; }
+    .scan-text { color: #667eea; font-weight: 600; margin-bottom: 8px; }
+    .scan-subtext { color: #999; font-size: 13px; }
+    .scanned-images {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .scanned-image {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #e0e0e0;
+    }
+    .scanned-image img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+    }
+    .remove-image {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 25px;
+      height: 25px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+    .stat-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      color: white;
+    }
+    .stat-number { font-size: 32px; font-weight: 700; margin-bottom: 5px; }
+    .stat-label { font-size: 12px; opacity: 0.9; }
+    .record-card {
+      background: #f8f9fa;
+      border-radius: 15px;
+      padding: 25px;
+      margin-bottom: 20px;
+      border: 2px solid #e0e0e0;
+    }
+    .record-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #dee2e6;
+    }
+    .record-date {
+      font-size: 18px;
+      font-weight: 700;
+      color: #667eea;
+      margin-bottom: 5px;
+    }
+    .record-time {
+      font-size: 14px;
+      color: #6c757d;
+    }
+    .delete-btn {
+      width: auto;
+      padding: 8px 15px;
+      background: #dc3545;
+      font-size: 14px;
+      margin: 0;
+    }
+    .delete-btn:hover {
+      background: #c82333;
+    }
+    .record-section {
+      margin-bottom: 15px;
+    }
+    .record-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #6c757d;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+    .record-value {
+      font-size: 15px;
+      color: #333;
+      line-height: 1.6;
+    }
+    .info-box {
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+    .info-box.vitals {
+      background: #e7f3ff;
+      border-left: 4px solid #2196F3;
+    }
+    .info-box.diagnosis {
+      background: #fff3cd;
+      border-left: 4px solid #ffc107;
+    }
+    .info-box.prescription {
+      background: #d1ecf1;
+      border-left: 4px solid #17a2b8;
+    }
+    .info-box.tests {
+      background: #f8d7da;
+      border-left: 4px solid #dc3545;
+    }
+    .box-label {
+      font-weight: 700;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .box-label.vitals { color: #2196F3; }
+    .box-label.diagnosis { color: #ffc107; }
+    .box-label.prescription { color: #17a2b8; }
+    .box-label.tests { color: #dc3545; }
+    .box-text {
+      font-size: 14px;
+      line-height: 1.8;
+      color: #333;
+    }
+    .report-images {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .report-image {
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid #dee2e6;
+      transition: transform 0.2s;
+    }
+    .report-image:hover {
+      transform: scale(1.05);
+      border-color: #667eea;
+    }
+    .report-image img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      display: block;
+    }
+    .no-records {
+      text-align: center;
+      padding: 60px 20px;
+      color: #6c757d;
+    }
+    .no-records-icon {
+      font-size: 80px;
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+    .no-records h3 {
+      font-size: 24px;
+      margin-bottom: 10px;
+      color: #667eea;
+    }
+    .no-records p {
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    @media (max-width: 480px) {
+      .container { padding: 25px 20px; }
+      .header h1 { font-size: 26px; }
+      .profile-info, .tab-buttons, .stats-grid { grid-template-columns: 1fr; }
+      .scanned-images { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
 </head>
 <body>
+  <div class="container" id="authContainer">
+    <div class="header">
+      <h1>My Health Records</h1>
+      <p>Your personal medical history in one place</p>
+    </div>
+    <div id="loginSection">
+      <h3 style="color: #667eea; margin-bottom: 20px;">Login to Your Account</h3>
+      <div class="form-group">
+        <label>Patient ID / Username</label>
+        <input type="text" id="loginUsername" placeholder="Enter your patient ID">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter your password">
+      </div>
+      <button onclick="login()">🔐 Login</button>
+      <button class="secondary" onclick="showRegister()">📝 New Patient? Register Here</button>
+      <p class="message" id="loginMsg"></p>
+    </div>
+    <div id="registerSection" class="hidden">
+      <h3 style="color: #667eea; margin-bottom: 20px;">Create Your Health Record Account</h3>
+      <div class="form-group">
+        <label>Full Name *</label>
+        <input type="text" id="regName" placeholder="Enter your full name">
+      </div>
+      <div class="form-group">
+        <label>Patient ID / Username *</label>
+        <input type="text" id="regUsername" placeholder="Create a unique patient ID">
+      </div>
+      <div class="form-group">
+        <label>Password *</label>
+        <input type="password" id="regPassword" placeholder="Create a password">
+      </div>
+      <div class="form-group">
+        <label>Age *</label>
+        <input type="number" id="regAge" placeholder="Enter your age">
+      </div>
+      <div class="form-group">
+        <label>Gender *</label>
+        <select id="regGender">
+          <option>Male</option>
+          <option>Female</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Blood Type</label>
+        <select id="regBloodType">
+          <option value="">Select Blood Type</option>
+          <option>A+</option>
+          <option>A-</option>
+          <option>B+</option>
+          <option>B-</option>
+          <option>AB+</option>
+          <option>AB-</option>
+          <option>O+</option>
+          <option>O-</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Phone Number *</label>
+        <input type="text" id="regPhone" placeholder="Enter your phone number">
+      </div>
+      <button onclick="register()">✅ Create Account</button>
+      <button class="secondary" onclick="showLogin()">← Back to Login</button>
+      <p class="message" id="registerMsg"></p>
+    </div>
+  </div>
 
-  <h2>Patient Registration</h2>
+  <div class="container hidden" id="dashboardContainer">
+    <div class="header">
+      <h1>My Health Dashboard</h1>
+    </div>
+    <div class="profile-section" id="profileDisplay"></div>
+    <div class="stats-grid" id="statsDisplay"></div>
+    <div class="tab-buttons">
+      <button onclick="showAddRecord()">➕ Add Visit Record</button>
+      <button class="view-records" onclick="showViewRecords()">📂 View All Records</button>
+      <button class="edit-profile" onclick="showEditProfile()">✏️ Edit Profile</button>
+      <button class="secondary" onclick="logout()">🚪 Logout</button>
+    </div>
+  </div>
 
-  <label>Name:</label>
-  <input type="text" id="name"><br><br>
+  <div class="container hidden" id="addRecordContainer">
+    <div class="header">
+      <h1>➕ Add Medical Visit</h1>
+      <p>Record your doctor visit</p>
+    </div>
+    <div class="section-header">📸 Scan Medical Reports (Optional)</div>
+    <div class="scan-area" onclick="document.getElementById('reportScanner').click()">
+      <div class="scan-icon">📄</div>
+      <div class="scan-text">Click to Scan/Upload Reports</div>
+      <div class="scan-subtext">Lab reports, prescriptions, X-rays, etc.</div>
+      <input type="file" id="reportScanner" accept="image/*" multiple onchange="handleReportScan(event)">
+    </div>
+    <div id="scannedImagesPreview" class="scanned-images"></div>
+    <div class="section-header">Visit Information</div>
+    <div class="form-group">
+      <label>Hospital/Clinic Name *</label>
+      <input type="text" id="hospitalName" placeholder="Enter hospital or clinic name">
+    </div>
+    <div class="form-group">
+      <label>Doctor Name *</label>
+      <input type="text" id="doctorName" placeholder="Enter doctor's name">
+    </div>
+    <div class="form-group">
+      <label>Department/Specialty *</label>
+      <select id="department">
+        <option value="">Select Specialty</option>
+        <option>General Medicine</option>
+        <option>Cardiology</option>
+        <option>Neurology</option>
+        <option>Orthopedics</option>
+        <option>Pediatrics</option>
+        <option>Dermatology</option>
+        <option>ENT</option>
+        <option>Ophthalmology</option>
+        <option>Dentistry</option>
+        <option>Gynecology</option>
+        <option>Psychiatry</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Visit Date</label>
+      <input type="date" id="visitDate">
+    </div>
+    <div class="section-header">Symptoms & Complaints</div>
+    <div class="form-group">
+      <label>Chief Complaint *</label>
+      <input type="text" id="chiefComplaint" placeholder="Main reason for visit">
+    </div>
+    <div class="form-group">
+      <label>Detailed Symptoms *</label>
+      <textarea id="symptoms" placeholder="Describe all symptoms in detail..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Duration</label>
+      <input type="text" id="duration" placeholder="e.g., 3 days, 2 weeks">
+    </div>
+    <div class="section-header">🩺 Vital Signs & Measurements</div>
+    <div class="form-group">
+      <label>Blood Pressure</label>
+      <input type="text" id="bloodPressure" placeholder="e.g., 120/80 mmHg">
+    </div>
+    <div class="form-group">
+      <label>Temperature</label>
+      <input type="text" id="temperature" placeholder="e.g., 98.6°F or 37°C">
+    </div>
+    <div class="form-group">
+      <label>Heart Rate</label>
+      <input type="text" id="heartRate" placeholder="e.g., 72 bpm">
+    </div>
+    <div class="form-group">
+      <label>Weight</label>
+      <input type="text" id="weight" placeholder="e.g., 70 kg">
+    </div>
+    <div class="form-group">
+      <label>Other Vitals</label>
+      <input type="text" id="otherVitals" placeholder="Oxygen saturation, glucose level, etc.">
+    </div>
+    <div class="section-header">🔬 Diagnosis & Treatment</div>
+    <div class="form-group">
+      <label>Diagnosis *</label>
+      <textarea id="diagnosis" placeholder="What condition was diagnosed?"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Severity</label>
+      <select id="severity">
+        <option value="">Select Severity</option>
+        <option>Mild</option>
+        <option>Moderate</option>
+        <option>Severe</option>
+        <option>Critical</option>
+      </select>
+    </div>
+    <div class="section-header">💊 Prescription & Medications</div>
+    <div class="form-group">
+      <label>Medicines Prescribed</label>
+      <textarea id="prescription" placeholder="List all medicines with dosage"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Instructions</label>
+      <textarea id="medicineInstructions" placeholder="Special instructions"></textarea>
+    </div>
+    <div class="section-header">🧪 Lab Tests & Investigations</div>
+    <div class="form-group">
+      <label>Tests Ordered</label>
+      <textarea id="labTests" placeholder="List all tests"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Test Results</label>
+      <textarea id="testResults" placeholder="Enter test results if available"></textarea>
+    </div>
+    <div class="section-header">💡 Doctor's Advice & Cost</div>
+    <div class="form-group">
+      <label>Doctor's Advice</label>
+      <textarea id="doctorAdvice" placeholder="Doctor's recommendations and advice..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Bill Amount</label>
+      <input type="text" id="billAmount" placeholder="e.g., Rs. 5000">
+    </div>
+    <div class="section-header">📆 Follow-up & Notes</div>
+    <div class="form-group">
+      <label>Follow-up Required?</label>
+      <select id="followupRequired">
+        <option value="No">No</option>
+        <option value="Yes">Yes</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Follow-up Date</label>
+      <input type="date" id="followupDate">
+    </div>
+    <div class="form-group">
+      <label>Additional Notes</label>
+      <textarea id="notes" placeholder="Any other important information..."></textarea>
+    </div>
+    <button onclick="submitRecord()">💾 Save Complete Medical Record</button>
+    <button class="secondary" onclick="backToDashboard()">← Back</button>
+    <p class="message" id="recordMsg"></p>
+  </div>
 
-  <label>Age:</label>
-  <input type="number" id="age"><br><br>
+  <div class="container hidden" id="viewRecordsContainer">
+    <div class="header">
+      <h1>📂 My Medical History</h1>
+      <p>All your past doctor visits</p>
+    </div>
+    <div id="recordsList"></div>
+    <button class="secondary" onclick="backToDashboard()">← Back to Dashboard</button>
+  </div>
 
-  <label>Address:</label>
-  <input type="text" id="address"><br><br>
+  <div class="container hidden" id="editProfileContainer">
+    <div class="header">
+      <h1>✏️ Edit Profile</h1>
+      <p>Update your personal information</p>
+    </div>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="editName">
+    </div>
+    <div class="form-group">
+      <label>Age</label>
+      <input type="number" id="editAge">
+    </div>
+    <div class="form-group">
+      <label>Gender</label>
+      <select id="editGender">
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Blood Type</label>
+      <select id="editBloodType">
+        <option value="">Select Blood Type</option>
+        <option>A+</option>
+        <option>A-</option>
+        <option>B+</option>
+        <option>B-</option>
+        <option>AB+</option>
+        <option>AB-</option>
+        <option>O+</option>
+        <option>O-</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Phone Number</label>
+      <input type="text" id="editPhone">
+    </div>
+    <button onclick="saveProfile()">💾 Save Changes</button>
+    <button class="secondary" onclick="backToDashboard()">← Cancel</button>
+    <p class="message" id="editMsg"></p>
+  </div>
 
-  <label>Gender:</label>
-  <select id="gender">
-    <option>Male</option>
-    <option>Female</option>
-    <option>Other</option>
-  </select><br><br>
-
-  <label>Phone:</label>
-  <input type="text" id="phone"><br><br>
-
-  <button onclick="submitForm()">Submit</button>
-
-  <p id="msg"></p>
-
-  <!-- Import external JS -->
   <script type="module" src="App.js"></script>
+  <script>
+    let currentUser = null;
+    let scannedReports = [];
 
+    function showLogin() {
+      document.getElementById('loginSection').classList.remove('hidden');
+      document.getElementById('registerSection').classList.add('hidden');
+    }
+    function showRegister() {
+      document.getElementById('loginSection').classList.add('hidden');
+      document.getElementById('registerSection').classList.remove('hidden');
+    }
+    function showDashboard() {
+      document.getElementById('authContainer').classList.add('hidden');
+      document.getElementById('dashboardContainer').classList.remove('hidden');
+      document.getElementById('addRecordContainer').classList.add('hidden');
+      document.getElementById('viewRecordsContainer').classList.add('hidden');
+      document.getElementById('editProfileContainer').classList.add('hidden');
+      window.loadDashboard();
+    }
+    function showAddRecord() {
+      document.getElementById('dashboardContainer').classList.add('hidden');
+      document.getElementById('addRecordContainer').classList.remove('hidden');
+      scannedReports = [];
+      document.getElementById('scannedImagesPreview').innerHTML = '';
+    }
+    function showViewRecords() {
+      document.getElementById('dashboardContainer').classList.add('hidden');
+      document.getElementById('viewRecordsContainer').classList.remove('hidden');
+      window.loadRecords();
+    }
+    function showEditProfile() {
+      document.getElementById('dashboardContainer').classList.add('hidden');
+      document.getElementById('editProfileContainer').classList.remove('hidden');
+      window.loadProfileForEdit();
+    }
+    function backToDashboard() {
+      showDashboard();
+    }
+    window.login = function() {
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const msgEl = document.getElementById('loginMsg');
+      if (!username || !password) {
+        msgEl.className = 'message error';
+        msgEl.innerText = '❌ Please fill all fields!';
+        return;
+      }
+      window.loginUser(username, password, msgEl);
+    };
+    window.register = function() {
+      const name = document.getElementById('regName').value.trim();
+      const username = document.getElementById('regUsername').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const age = document.getElementById('regAge').value;
+      const gender = document.getElementById('regGender').value;
+      const bloodType = document.getElementById('regBloodType').value;
+      const phone = document.getElementById('regPhone').value.trim();
+      const msgEl = document.getElementById('registerMsg');
+      if (!name || !username || !password || !age || !phone) {
+        msgEl.className = 'message error';
+        msgEl.innerText = '❌ Please fill all required fields!';
+        return;
+      }
+      if (password.length < 4) {
+        msgEl.className = 'message error';
+        msgEl.innerText = '❌ Password must be at least 4 characters!';
+        return;
+      }
+      const userData = {
+        name, username, password, age, gender,
+        bloodType: bloodType || 'Not specified',
+        phone,
+        createdAt: new Date().toISOString()
+      };
+      window.registerUser(userData, msgEl);
+    };
+    window.logout = function() {
+      currentUser = null;
+      document.getElementById('dashboardContainer').classList.add('hidden');
+      document.getElementById('authContainer').classList.remove('hidden');
+      showLogin();
+    };
+    window.setCurrentUser = function(user) {
+      currentUser = user;
+    };
+    window.getCurrentUser = function() {
+      return currentUser;
+    };
+    window.handleReportScan = function(event) {
+      const files = event.target.files;
+      const preview = document.getElementById('scannedImagesPreview');
+      for (let file of files) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const imgData = e.target.result;
+          scannedReports.push(imgData);
+          const imgDiv = document.createElement('div');
+          imgDiv.className = 'scanned-image';
+          imgDiv.innerHTML = `
+            <img src="${imgData}" alt="Scanned Report">
+            <button class="remove-image" onclick="removeScannedImage(${scannedReports.length - 1})">×</button>
+          `;
+          preview.appendChild(imgDiv);
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+    window.removeScannedImage = function(index) {
+      scannedReports.splice(index, 1);
+      const preview = document.getElementById('scannedImagesPreview');
+      preview.innerHTML = '';
+      scannedReports.forEach((img, idx) => {
+        const imgDiv = document.createElement('div');
+        imgDiv.className = 'scanned-image';
+        imgDiv.innerHTML = `
+          <img src="${img}" alt="Scanned Report">
+          <button class="remove-image" onclick="removeScannedImage(${idx})">×</button>
+        `;
+        preview.appendChild(imgDiv);
+      });
+    };
+    window.getScannedReports = function() {
+      return scannedReports;
+    };
+    window.clearScannedReports = function() {
+      scannedReports = [];
+      document.getElementById('scannedImagesPreview').innerHTML = '';
+    };
+    window.submitRecord = function() {
+      // This function is defined in App.js
+      // The onclick will call the function from App.js
+    };
+  </script>
 </body>
 </html>
